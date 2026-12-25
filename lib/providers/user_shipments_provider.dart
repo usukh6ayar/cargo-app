@@ -1,0 +1,84 @@
+import 'package:flutter/foundation.dart';
+
+import '../core/shipment_status.dart';
+import '../data/shipment_repository.dart';
+import '../models/shipment.dart';
+
+class UserShipmentsProvider extends ChangeNotifier {
+  UserShipmentsProvider(this._repo, this.ownerId);
+  final ShipmentRepository _repo;
+  final int ownerId;
+
+  List<Shipment>? _items;
+  bool _loading = false;
+  String? _error;
+  bool _disposed = false;
+
+  List<Shipment>? get items => _items;
+  bool get loading => _loading;
+  String? get error => _error;
+
+  Iterable<Shipment> get _unpaid =>
+      (_items ?? const []).where((s) => s.status != ShipmentStatus.delivered);
+
+  // olgogdoogui achaanuudiin une (jingui bol 0 gej tootsno)
+  int get unpaidTotal => _unpaid.fold(0, (sum, s) => sum + (s.price ?? 0));
+  int get unpaidCount => _unpaid.length;
+
+  Future<void> load() async {
+    _loading = true;
+    _error = null;
+    _notify();
+    try {
+      _items = await _repo.listMine(ownerId);
+    } catch (e) {
+      _error = 'Алдаа гарлаа';
+    } finally {
+      _loading = false;
+      _notify();
+    }
+  }
+
+  Shipment? byId(int id) {
+    for (final s in _items ?? const <Shipment>[]) {
+      if (s.id == id) return s;
+    }
+    return null;
+  }
+
+  // AppException-iig form ooroo barij talbar door haruulna
+  Future<void> add(String trackCode, String description) async {
+    await _repo.add(
+      ownerId: ownerId,
+      trackCode: trackCode,
+      description: description,
+    );
+    await load();
+  }
+
+  Future<void> edit(int id, String trackCode, String description) async {
+    await _repo.update(
+      id: id,
+      ownerId: ownerId,
+      trackCode: trackCode,
+      description: description,
+    );
+    await load();
+  }
+
+  Future<void> remove(int id) async {
+    await _repo.delete(id: id, ownerId: ownerId);
+    await load();
+  }
+
+  // logout hiivel load duusahaas omno dispose bolj magadgui
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}

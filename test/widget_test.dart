@@ -1,30 +1,60 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:cargo/data/app_database.dart';
+import 'package:cargo/data/auth_repository.dart';
+import 'package:cargo/providers/auth_provider.dart';
+import 'package:cargo/screens/login_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:cargo/main.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  late Database db;
+  late AuthProvider auth;
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  // DB-g testWidgets-iin gadna neene (fake async dotor ffi ajilladaggui)
+  setUpAll(() async {
+    sqfliteFfiInit();
+    SharedPreferences.setMockInitialValues({});
+    db = await AppDatabase.open(
+      path: inMemoryDatabasePath,
+      factory: databaseFactoryFfi,
+    );
+    auth = AuthProvider(
+      AuthRepository(db),
+      await SharedPreferences.getInstance(),
+    );
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+  tearDownAll(() => db.close());
+
+  testWidgets('хоосон форм илгээхэд алдааны мессеж гарна', (tester) async {
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: auth,
+        child: const MaterialApp(home: LoginScreen()),
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('login_submit')));
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Утсаа оруулна уу'), findsOneWidget);
+    expect(find.text('Нууц үг 6-аас доошгүй тэмдэгт байна'), findsOneWidget);
+  });
+
+  testWidgets('буруу утасны формат', (tester) async {
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: auth,
+        child: const MaterialApp(home: LoginScreen()),
+      ),
+    );
+
+    await tester.enterText(find.byKey(const Key('login_phone')), '12345678');
+    await tester.tap(find.byKey(const Key('login_submit')));
+    await tester.pump();
+
+    expect(find.text('8 оронтой, 6–9-өөр эхэлнэ'), findsWidgets);
   });
 }
