@@ -59,7 +59,7 @@ void main() {
 
   test('ижил трак код (жижиг үсгээр ч) давхардахгүй', () async {
     await repo.add(ownerId: sara, trackCode: 'SF1432987650', description: 'а');
-    expect(
+    await expectLater(
       () => repo.add(ownerId: bat, trackCode: 'sf1432987650', description: 'б'),
       throwsA(
         isA<AppException>().having(
@@ -97,7 +97,7 @@ void main() {
     );
     await setStatus(s.id!, ShipmentStatus.inWarehouse);
 
-    expect(
+    await expectLater(
       () => repo.update(
         id: s.id!,
         ownerId: sara,
@@ -106,7 +106,7 @@ void main() {
       ),
       throwsA(isA<AppException>()),
     );
-    expect(
+    await expectLater(
       () => repo.delete(id: s.id!, ownerId: sara),
       throwsA(isA<AppException>()),
     );
@@ -120,7 +120,7 @@ void main() {
         trackCode: 'AAAA11111',
         description: 'а',
       );
-      expect(
+      await expectLater(
         () => repo.delete(id: s.id!, ownerId: bat),
         throwsA(isA<AppException>()),
       );

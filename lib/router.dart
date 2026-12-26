@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'core/route_guard.dart';
 import 'data/shipment_repository.dart';
+import 'providers/admin_shipments_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/user_shipments_provider.dart';
 import 'screens/admin_home_screen.dart';
@@ -61,7 +62,26 @@ GoRouter buildRouter(AuthProvider auth) {
           ),
         ],
       ),
-      GoRoute(path: '/admin', builder: (_, _) => const AdminHomeScreen()),
+      ShellRoute(
+        builder: (context, state, child) => ChangeNotifierProvider(
+          create: (c) =>
+              AdminShipmentsProvider(c.read<ShipmentRepository>())..load(),
+          child: child,
+        ),
+        routes: [
+          GoRoute(
+            path: '/admin',
+            builder: (_, _) => const AdminHomeScreen(),
+            routes: [
+              GoRoute(
+                path: 'shipment/:id',
+                builder: (_, state) =>
+                    ShipmentDetailScreen(shipmentId: _id(state)),
+              ),
+            ],
+          ),
+        ],
+      ),
     ],
   );
 }

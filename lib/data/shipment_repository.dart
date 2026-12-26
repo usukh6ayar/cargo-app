@@ -1,6 +1,8 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../core/app_exception.dart';
+import '../core/constants.dart';
+import '../core/pricing.dart';
 import '../core/shipment_status.dart';
 import '../core/validators.dart';
 import '../models/shipment.dart';
@@ -12,6 +14,8 @@ class ShipmentRepository {
 
   static const duplicateTrack = 'Трак код бүртгэлтэй';
   static const notEditable = 'Зөвхөн «Бүртгүүлсэн» ачааг өөрчилнө';
+  static const notWeighable = 'Жинг зөвхөн «Агуулахад ирсэн» үед оруулна';
+  static const notFound = 'Ачаа олдсонгүй';
 
   // achaa + anhnii tuuhiin mor neg transaction-d bichigdene
   Future<Shipment> add({
@@ -120,6 +124,97 @@ class ShipmentRepository {
       whereArgs: [id, ownerId, ShipmentStatus.registered.index],
     );
     if (n == 0) throw const AppException(notEditable);
+  }
+
+  // ---- admin ----
+
+  // trak kod esvel utsaar haina, LIKE-iin utga ch parameter-eer damjina
+  (String, List<Object?>) _searchWhere(String query) {
+    final q = query.trim();
+    if (q.isEmpty) return ('1 = 1', const []);
+    final like = '%${q.toUpperCase()}%';
+    return ('(s.track_code LIKE ? OR u.phone LIKE ?)', [like, like]);
+  }
+
+  Future<List<Shipment>> listAll({
+    String query = '',
+    ShipmentStatus? status,
+  }) async {
+    final (where, args) = _searchWhere(query);
+    final rows = await _db.rawQuery(
+      '''
+      SELECT s.*, u.name AS owner_name, u.phone AS owner_phone
+      FROM shipments s JOIN users u ON u.id = s.owner_id
+      WHERE $where ${status != null ? 'AND s.status = ?' : ''}
+      ORDER BY s.id DESC
+      ''',
+      [...args, ?status?.index],
+    );
+    return rows.map(Shipment.fromMap).toList();
+  }
+
+  // shuultiin chip deerh too (hailttai neg nohtsoltei)
+  Future<Map<ShipmentStatus, int>> countByStatus({String query = ''}) async {
+    final (where, args) = _searchWhere(query);
+    final rows = await _db.rawQuery('''
+      SELECT s.status, COUNT(*) AS n
+      FROM shipments s JOIN users u ON u.id = s.owner_id
+      WHERE $where
+      GROUP BY s.status
+      ''', args);
+    return {
+      for (final r in rows)
+        ShipmentStatus.fromIndex(r['status'] as int): r['n'] as int,
+    };
+  }
+
+  // une-g serveriin (DB) tald bodno, UI-aas une avahgui
+  Future<void> weigh(int id, double weightKg) async {
+    if (weightKg <= 0 || weightKg > maxWeightKg) {
+      throw const AppException('0 < жин ≤ 1000');
+    }
+    final n = await _db.update(
+      'shipments',
+      {'weight_kg': weightKg, 'price': calcPrice(weightKg)},
+      where: 'id = ? AND status = ?',
+      whereArgs: [id, ShipmentStatus.inWarehouse.index],
+    );
+    if (n == 0) throw const AppException(notWeighable);
+  }
+
+  // tolov + tuuhiin mor neg transaction: aldaa garval hoyulaa bichigdehgui
+  Future<ShipmentStatus> advance(int id) {
+    return _db.transaction((txn) async {
+      final rows = await txn.query(
+        'shipments',
+        columns: ['status', 'weight_kg'],
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      if (rows.isEmpty) throw const AppException(notFound);
+      final current = ShipmentStatus.fromIndex(rows.first['status'] as int);
+      final weight = (rows.first['weight_kg'] as num?)?.toDouble();
+
+      final err = advanceError(current, weight);
+      if (err != null) throw AppException(err);
+      final next = current.next!;
+
+      await txn.update(
+        'shipments',
+        {'status': next.index},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      await txn.insert(
+        'status_history',
+        StatusEvent(
+          shipmentId: id,
+          status: next,
+          changedAt: DateTime.now(),
+        ).toMap(),
+      );
+      return next;
+    });
   }
 
   // UI-g toiruulj duudsan ch buruu ogogdol DB-d orohgui
