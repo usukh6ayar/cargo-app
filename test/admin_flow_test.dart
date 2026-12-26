@@ -44,11 +44,15 @@ void main() {
 
   tearDownAll(() => db.close());
 
-  Future<void> settle(WidgetTester tester) async {
-    await tester.pump();
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
-    );
+  // ffi DB jinhene async-aar ajilladag tul runAsync dotor huleene.
+  // togtmol hugatsaa bish: haragdah yostoi widget garch irtel huleene
+  Future<void> waitFor(WidgetTester tester, Finder finder) async {
+    for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+    }
     await tester.pumpAndSettle();
   }
 
@@ -58,11 +62,11 @@ void main() {
     await tester.pumpWidget(
       CargoApp(auth: auth, authRepo: authRepo, shipmentRepo: shipments),
     );
-    await settle(tester);
+    await waitFor(tester, find.text('Сараа, 88001234'));
     expect(find.text('Сараа, 88001234'), findsOneWidget);
 
     await tester.tap(find.text('JD0045127789'));
-    await settle(tester);
+    await waitFor(tester, find.text('Жингүй ачааг тээвэрлэх боломжгүй'));
     expect(find.text('Жингүй ачааг тээвэрлэх боломжгүй'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('weigh_button')));
@@ -72,11 +76,11 @@ void main() {
     expect(find.text('6,480 ₮'), findsOneWidget); // shuud haragdah une
 
     await tester.tap(find.byKey(const Key('weight_save')));
-    await settle(tester);
+    await waitFor(tester, find.text('Дараагийн төлөв: Тээвэрлэж байна'));
     expect(find.text('Дараагийн төлөв: Тээвэрлэж байна'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('advance_button')));
-    await settle(tester);
+    await waitFor(tester, find.text('Дараагийн төлөв: УБ-д ирсэн'));
     expect(find.text('Дараагийн төлөв: УБ-д ирсэн'), findsOneWidget);
     expect(find.byKey(const Key('weigh_button')), findsNothing);
   });

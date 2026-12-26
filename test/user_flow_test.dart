@@ -28,12 +28,15 @@ void main() {
 
   tearDownAll(() => db.close());
 
-  // ffi DB jinhene async-aar ajilladag tul runAsync dotor huleene
-  Future<void> settle(WidgetTester tester) async {
-    await tester.pump(); // shine delgets build bolj DB duudalt ehelne
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
-    );
+  // ffi DB jinhene async-aar ajilladag tul runAsync dotor huleene.
+  // togtmol hugatsaa bish: haragdah yostoi widget garch irtel huleene
+  Future<void> waitFor(WidgetTester tester, Finder finder) async {
+    for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+    }
     await tester.pumpAndSettle();
   }
 
@@ -47,7 +50,7 @@ void main() {
         shipmentRepo: ShipmentRepository(db),
       ),
     );
-    await settle(tester);
+    await waitFor(tester, find.text('Ачаа алга'));
     expect(find.text('Ачаа алга'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Ачаа нэмэх'));
@@ -56,18 +59,18 @@ void main() {
 
     await tester.enterText(
       find.byKey(const Key('track_field')),
-      'sf1432987650',
+      'zt7312048865',
     );
     await tester.enterText(find.byKey(const Key('desc_field')), 'Гутал, 2 хос');
     await tester.tap(find.byKey(const Key('save_shipment')));
-    await settle(tester);
+    await waitFor(tester, find.text('ZT7312048865'));
 
-    expect(find.text('SF1432987650'), findsOneWidget);
+    expect(find.text('ZT7312048865'), findsOneWidget);
     expect(find.text('Олгогдоогүй 1 ачаа'), findsOneWidget);
 
     // delgerengui -> ustgah
-    await tester.tap(find.text('SF1432987650'));
-    await settle(tester);
+    await tester.tap(find.text('ZT7312048865'));
+    await waitFor(tester, find.text('Төлөвийн түүх'));
     expect(find.text('Төлөвийн түүх'), findsOneWidget);
     expect(find.text('Засах'), findsOneWidget);
 
@@ -75,7 +78,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Устгах уу?'), findsOneWidget);
     await tester.tap(find.text('Тийм'));
-    await settle(tester);
+    await waitFor(tester, find.text('Ачаа алга'));
 
     expect(find.text('Ачаа алга'), findsOneWidget);
   });

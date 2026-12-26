@@ -1,0 +1,67 @@
+rules_version = '2';
+
+// SQLite = undsen ogogdol, Firestore = huulbar.
+// Hereglegch zovhon ooriin achaag, admin buh achaag harna.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // admin role-iig zovhon Firebase console-oos ogno
+    function isAdmin() {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      // ooriin doc-oo zovhon 'user' role-toi bichne -> ooroo admin bolj chadahgui
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.role == 'user';
+      allow update: if signedIn() && request.auth.uid == uid
+        && resource.data.role == 'user'
+        && request.resource.data.role == 'user';
+      allow delete: if false;
+    }
+
+    match /shipments/{code} {
+      function validData() {
+        let d = request.resource.data;
+        return d.trackCode == code
+          && d.status is int && d.status >= 0 && d.status <= 4
+          && (d.weightKg == null || (d.weightKg > 0 && d.weightKg <= 1000));
+      }
+
+      function isOwner() {
+        return signedIn() && resource.data.ownerUid == request.auth.uid;
+      }
+
+      allow read: if isAdmin() || isOwner();
+
+      // shine achaa: ezen n ooroo, tolov "Burtguulsen"
+      allow create: if signedIn() && validData()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == 0;
+
+      allow update: if signedIn() && validData()
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && (
+          // ezen: zovhon "Burtguulsen" uyd tailbar zasna, jin/tolov oorchlohgui
+          (isOwner()
+            && resource.data.status == 0
+            && request.resource.data.status == 0
+            && request.resource.data.weightKg == null)
+          ||
+          // admin: tolov ijilhen esvel yag neg shat uragsh
+          (isAdmin()
+            && (request.resource.data.status == resource.data.status
+              || request.resource.data.status == resource.data.status + 1))
+        );
+
+      allow delete: if isOwner() && resource.data.status == 0;
+    }
+  }
+}

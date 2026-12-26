@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:sqflite/sqflite.dart';
 
 import '../core/app_exception.dart';
@@ -7,10 +9,13 @@ import '../core/shipment_status.dart';
 import '../core/validators.dart';
 import '../models/shipment.dart';
 import '../models/status_event.dart';
+import 'cloud_mirror.dart';
 
 class ShipmentRepository {
-  ShipmentRepository(this._db);
+  // gadnaas `mirror:` gej damjuulna, test-d ogohgui bol NoopMirror
+  ShipmentRepository(this._db, {this._mirror = const NoopMirror()});
   final Database _db;
+  final CloudMirror _mirror;
 
   static const duplicateTrack = 'Трак код бүртгэлтэй';
   static const notEditable = 'Зөвхөн «Бүртгүүлсэн» ачааг өөрчилнө';
@@ -43,13 +48,16 @@ class ShipmentRepository {
         );
         return id;
       });
-      return Shipment(
+      final saved = Shipment(
         id: id,
         ownerId: ownerId,
         trackCode: code,
         description: shipment.description,
         createdAt: shipment.createdAt,
       );
+      // await hiihgui: internet bhgui bol UI huleelgehgui
+      unawaited(_mirror.upsertShipment(saved, isNew: true));
+      return saved;
     } on DatabaseException catch (e) {
       if (e.isUniqueConstraintError()) {
         throw const AppException(duplicateTrack);
@@ -100,6 +108,7 @@ class ShipmentRepository {
     required String description,
   }) async {
     final code = _checkInput(trackCode, description);
+    final oldCode = await _trackCodeOf(id);
     try {
       final n = await _db.update(
         'shipments',
@@ -108,6 +117,10 @@ class ShipmentRepository {
         whereArgs: [id, ownerId, ShipmentStatus.registered.index],
       );
       if (n == 0) throw const AppException(notEditable);
+      // trak kod = doc id, oorchlogdvol huuchin doc-iig ustgaad shineer uusgene
+      final renamed = oldCode != null && oldCode != code;
+      if (renamed) unawaited(_mirror.deleteShipment(oldCode));
+      unawaited(_mirrorById(id, isNew: renamed));
     } on DatabaseException catch (e) {
       if (e.isUniqueConstraintError()) {
         throw const AppException(duplicateTrack);
@@ -118,12 +131,14 @@ class ShipmentRepository {
 
   // status_history ON DELETE CASCADE-aar hamt ustana
   Future<void> delete({required int id, required int ownerId}) async {
+    final code = await _trackCodeOf(id);
     final n = await _db.delete(
       'shipments',
       where: 'id = ? AND owner_id = ? AND status = ?',
       whereArgs: [id, ownerId, ShipmentStatus.registered.index],
     );
     if (n == 0) throw const AppException(notEditable);
+    if (code != null) unawaited(_mirror.deleteShipment(code));
   }
 
   // ---- admin ----
@@ -180,11 +195,12 @@ class ShipmentRepository {
       whereArgs: [id, ShipmentStatus.inWarehouse.index],
     );
     if (n == 0) throw const AppException(notWeighable);
+    unawaited(_mirrorById(id));
   }
 
   // tolov + tuuhiin mor neg transaction: aldaa garval hoyulaa bichigdehgui
-  Future<ShipmentStatus> advance(int id) {
-    return _db.transaction((txn) async {
+  Future<ShipmentStatus> advance(int id) async {
+    final next = await _db.transaction((txn) async {
       final rows = await txn.query(
         'shipments',
         columns: ['status', 'weight_kg'],
@@ -215,6 +231,27 @@ class ShipmentRepository {
       );
       return next;
     });
+    unawaited(_mirrorById(id));
+    return next;
+  }
+
+  Future<String?> _trackCodeOf(int id) async {
+    final rows = await _db.query(
+      'shipments',
+      columns: ['track_code'],
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    return rows.isEmpty ? null : rows.first['track_code'] as String;
+  }
+
+  Future<void> _mirrorById(int id, {bool isNew = false}) async {
+    try {
+      final s = await findById(id);
+      if (s != null) await _mirror.upsertShipment(s, isNew: isNew);
+    } catch (_) {
+      // mirror-iin aldaa SQLite-iin ajillagaand nolooloh yosgui
+    }
   }
 
   // UI-g toiruulj duudsan ch buruu ogogdol DB-d orohgui
