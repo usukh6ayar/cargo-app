@@ -20,19 +20,37 @@ class PageScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return GradientBackground(
       child: Scaffold(
-        appBar: AppBar(
-          titleSpacing: 0,
-          leading: Padding(
-            padding: const EdgeInsets.only(left: 8),
-            child: IconButton.filledTonal(
-              tooltip: 'Буцах',
-              onPressed: () => context.pop(),
-              icon: const Icon(Icons.chevron_left),
-            ),
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 15, 20, 18),
+                child: Row(
+                  children: [
+                    GlassIconButton(
+                      tooltip: 'Буцах',
+                      onPressed: () => context.pop(),
+                      icon: Icons.chevron_left,
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 27,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(child: body),
+            ],
           ),
-          title: Text(title),
         ),
-        body: body,
         bottomNavigationBar: bottom == null
             ? null
             : SafeArea(
@@ -47,9 +65,9 @@ class PageScaffold extends StatelessWidget {
 }
 
 Future<bool> confirmDelete(BuildContext context) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (c) => Dialog(
+  final ok = await showGlassDialog<bool>(
+    context,
+    (c) => Dialog(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: Padding(

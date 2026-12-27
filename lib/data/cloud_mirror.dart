@@ -31,42 +31,53 @@ class FirebaseMirror implements CloudMirror {
   FirebaseMirror(this._auth, this._db);
   final FirebaseAuth _auth;
   final FirebaseFirestore _db;
+  Future<void> _authReady = Future.value();
 
   // Firebase Auth email shaarddag tul utasnaas email hiine
   static String emailOf(String phone) => '$phone@cargo.app';
 
   @override
-  Future<void> signIn(AppUser user, String password) => _safe(() async {
-    final email = emailOf(user.phone);
-    try {
-      await _auth.signInWithEmailAndPassword(email: email, password: password);
-    } on FirebaseAuthException catch (e) {
-      // Firebase-d haraahan bhgui (jish: shine hereglegch, seed admin)
-      if (e.code != 'user-not-found' && e.code != 'invalid-credential') {
-        rethrow;
+  Future<void> signIn(AppUser user, String password) {
+    _authReady = _safe(() async {
+      final email = emailOf(user.phone);
+      try {
+        await _auth.signInWithEmailAndPassword(
+          email: email,
+          password: password,
+        );
+      } on FirebaseAuthException catch (e) {
+        // Firebase-d haraahan bhgui (jish: shine hereglegch, seed admin)
+        if (e.code != 'user-not-found' && e.code != 'invalid-credential') {
+          rethrow;
+        }
+        await _auth.createUserWithEmailAndPassword(
+          email: email,
+          password: password,
+        );
       }
-      await _auth.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-    }
-    // admin role-iig zovhon console-oos ogno, rules ch zovshoorohgui
-    if (user.role == UserRole.user) {
-      await _db.doc('users/${_auth.currentUser!.uid}').set({
-        'name': user.name,
-        'phone': user.phone,
-        'role': 'user',
-      }, SetOptions(merge: true));
-    }
-  });
+      // admin role-iig zovhon console-oos ogno, rules ch zovshoorohgui
+      if (user.role == UserRole.user) {
+        await _db.doc('users/${_auth.currentUser!.uid}').set({
+          'name': user.name,
+          'phone': user.phone,
+          'role': 'user',
+        }, SetOptions(merge: true));
+      }
+    });
+    return _authReady;
+  }
 
   @override
-  Future<void> signOut() => _safe(_auth.signOut);
+  Future<void> signOut() {
+    _authReady = _safe(_auth.signOut);
+    return _authReady;
+  }
 
   // trak kod davhardahgui tul doc id bolgoj ashiglana
   @override
   Future<void> upsertShipment(Shipment s, {bool isNew = false}) =>
       _safe(() async {
+        await _authReady;
         final uid = _auth.currentUser?.uid;
         if (uid == null) return;
         await _db.doc('shipments/${s.trackCode}').set({
@@ -76,14 +87,17 @@ class FirebaseMirror implements CloudMirror {
           'description': s.description,
           'weightKg': s.weightKg,
           'price': s.price,
+          'isPaid': s.isPaid,
           'status': s.status.index,
           'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
       });
 
   @override
-  Future<void> deleteShipment(String trackCode) =>
-      _safe(() => _db.doc('shipments/$trackCode').delete());
+  Future<void> deleteShipment(String trackCode) => _safe(() async {
+    await _authReady;
+    await _db.doc('shipments/$trackCode').delete();
+  });
 
   Future<void> _safe(Future<void> Function() action) async {
     try {

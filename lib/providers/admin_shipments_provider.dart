@@ -51,6 +51,12 @@ class AdminShipmentsProvider extends ChangeNotifier {
     load();
   }
 
+  void clearFilters() {
+    _query = '';
+    _filter = null;
+    load();
+  }
+
   // AppException-iig delgets barij SnackBar-aar haruulna
   Future<void> weigh(int id, double weightKg) async {
     await _repo.weigh(id, weightKg);
@@ -59,6 +65,11 @@ class AdminShipmentsProvider extends ChangeNotifier {
 
   Future<void> advance(int id) async {
     await _repo.advance(id);
+    await load();
+  }
+
+  Future<void> markPaid(int id) async {
+    await _repo.markPaid(id);
     await load();
   }
 

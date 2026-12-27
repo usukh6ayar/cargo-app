@@ -66,7 +66,7 @@ void main() {
     await waitFor(tester, find.text('ZT7312048865'));
 
     expect(find.text('ZT7312048865'), findsOneWidget);
-    expect(find.text('Олгогдоогүй 1 ачаа'), findsOneWidget);
+    expect(find.text('Үнэ тооцоогүй 1 ачаа'), findsOneWidget);
 
     // delgerengui -> ustgah
     await tester.tap(find.text('ZT7312048865'));

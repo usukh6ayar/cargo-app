@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../core/validators.dart';
 import '../providers/auth_provider.dart';
-import '../theme.dart';
 import '../widgets/auth_scaffold.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -18,6 +18,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _phone = TextEditingController();
   final _password = TextEditingController();
+  bool _showPassword = false;
+  bool _submitted = false;
 
   @override
   void dispose() {
@@ -27,6 +29,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _submit() async {
+    if (!_submitted) setState(() => _submitted = true);
     if (!_formKey.currentState!.validate()) return;
     // amjilttai bol router redirect ooroo /user esvel /admin ruu shiljuulne
     await context.read<AuthProvider>().login(_phone.text, _password.text);
@@ -46,6 +49,9 @@ class _LoginScreenState extends State<LoginScreen> {
       },
       child: Form(
         key: _formKey,
+        autovalidateMode: _submitted
+            ? AutovalidateMode.onUserInteraction
+            : AutovalidateMode.disabled,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -53,12 +59,16 @@ class _LoginScreenState extends State<LoginScreen> {
             TextFormField(
               key: const Key('login_phone'),
               controller: _phone,
+              onChanged: (_) => auth.clearError(),
               keyboardType: TextInputType.phone,
+              // gadaad garnaas ch useg bichigdehgui
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               maxLength: 8,
               decoration: const InputDecoration(
                 hintText: '88001234',
                 helperText: '8 оронтой, 6–9-өөр эхэлнэ',
                 counterText: '',
+                prefixIcon: Icon(Icons.phone_outlined),
               ),
               validator: validatePhone,
             ),
@@ -67,17 +77,26 @@ class _LoginScreenState extends State<LoginScreen> {
             TextFormField(
               key: const Key('login_password'),
               controller: _password,
-              obscureText: true,
+              onChanged: (_) => auth.clearError(),
+              obscureText: !_showPassword,
+              forceErrorText: auth.error,
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.lock_outline),
+                helperText: '6-аас доошгүй тэмдэгт',
+                suffixIcon: IconButton(
+                  tooltip: _showPassword ? 'Нууц үг нуух' : 'Нууц үг харах',
+                  onPressed: () =>
+                      setState(() => _showPassword = !_showPassword),
+                  icon: Icon(
+                    _showPassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                  ),
+                ),
+              ),
               validator: validatePassword,
               onFieldSubmitted: (_) => _submit(),
             ),
-            if (auth.error != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                auth.error!,
-                style: const TextStyle(color: AppColors.danger),
-              ),
-            ],
             const SizedBox(height: 20),
             FilledButton(
               key: const Key('login_submit'),

@@ -143,6 +143,17 @@ class ShipmentRepository {
 
   // ---- admin ----
 
+  Future<void> markPaid(int id) async {
+    final n = await _db.update(
+      'shipments',
+      {'is_paid': 1},
+      where: 'id = ? AND price IS NOT NULL AND is_paid = 0',
+      whereArgs: [id],
+    );
+    if (n == 0) throw const AppException('Төлбөр бүртгэх боломжгүй');
+    unawaited(_mirrorById(id));
+  }
+
   // trak kod esvel utsaar haina, LIKE-iin utga ch parameter-eer damjina
   (String, List<Object?>) _searchWhere(String query) {
     final q = query.trim();

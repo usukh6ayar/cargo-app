@@ -7,6 +7,7 @@ class Shipment {
   final String description;
   final double? weightKg;
   final int? price;
+  final bool isPaid;
   final ShipmentStatus status;
   final DateTime createdAt;
 
@@ -21,6 +22,7 @@ class Shipment {
     required this.description,
     this.weightKg,
     this.price,
+    this.isPaid = false,
     this.status = ShipmentStatus.registered,
     required this.createdAt,
     this.ownerName,
@@ -34,6 +36,7 @@ class Shipment {
     'description': description,
     'weight_kg': weightKg,
     'price': price,
+    'is_paid': isPaid ? 1 : 0,
     'status': status.index,
     'created_at': createdAt.toIso8601String(),
   };
@@ -45,6 +48,7 @@ class Shipment {
     description: map['description'] as String,
     weightKg: (map['weight_kg'] as num?)?.toDouble(),
     price: map['price'] as int?,
+    isPaid: (map['is_paid'] as int? ?? 0) == 1,
     status: ShipmentStatus.fromIndex(map['status'] as int),
     createdAt: DateTime.parse(map['created_at'] as String),
     ownerName: map['owner_name'] as String?,

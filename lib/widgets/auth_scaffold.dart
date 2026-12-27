@@ -28,46 +28,79 @@ class AuthScaffold extends StatelessWidget {
     return GradientBackground(
       child: Scaffold(
         body: SafeArea(
+          bottom: false,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              16,
+              20,
+              24 + MediaQuery.paddingOf(context).bottom,
+            ),
             children: [
               if (onBack != null)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: IconButton.filledTonal(
-                    onPressed: onBack,
-                    icon: const Icon(Icons.chevron_left),
-                  ),
-                ),
-              if (showLogo) ...[
-                const SizedBox(height: 40),
-                Center(
-                  child: GlassCard(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 28,
-                      vertical: 18,
+                Row(
+                  children: [
+                    GlassIconButton(
+                      tooltip: 'Буцах',
+                      onPressed: onBack!,
+                      icon: Icons.chevron_left,
                     ),
-                    child: const Text(
-                      'АЧАА',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1,
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 27,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.dark,
+                        ),
                       ),
                     ),
+                  ],
+                ),
+              if (showLogo) ...[
+                const SizedBox(height: 16),
+                const Row(
+                  children: [
+                    Icon(Icons.inventory_2_outlined, size: 34),
+                    SizedBox(width: 10),
+                    Text(
+                      'Cargo',
+                      style: TextStyle(
+                        fontSize: 29,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 22),
+                const Text(
+                  'Гадаад ачаагаа хялбар,\nнайдвартай хяна.',
+                  style: TextStyle(
+                    fontSize: 23,
+                    height: 1.24,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.8,
                   ),
                 ),
-                const SizedBox(height: 32),
-              ] else
                 const SizedBox(height: 12),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.dark,
+                const Text(
+                  'Захиалга, тээвэр, хүргэлт — нэг апп дотор.',
+                  style: TextStyle(color: AppColors.muted, fontSize: 14),
                 ),
-              ),
+                const SizedBox(height: 20),
+              ] else if (onBack == null)
+                const SizedBox(height: 32),
+              if (onBack == null)
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 27,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.dark,
+                  ),
+                ),
               const SizedBox(height: 16),
               child,
               const SizedBox(height: 24),

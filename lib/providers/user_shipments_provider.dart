@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-import '../core/shipment_status.dart';
 import '../data/shipment_repository.dart';
+import '../core/shipment_status.dart';
 import '../models/shipment.dart';
 
 class UserShipmentsProvider extends ChangeNotifier {
@@ -19,11 +19,25 @@ class UserShipmentsProvider extends ChangeNotifier {
   String? get error => _error;
 
   Iterable<Shipment> get _unpaid =>
+      (_items ?? const []).where((s) => !s.isPaid && s.price != null);
+
+  Iterable<Shipment> get _undelivered =>
       (_items ?? const []).where((s) => s.status != ShipmentStatus.delivered);
+
+  int get undeliveredTotal =>
+      _undelivered.fold(0, (sum, s) => sum + (s.price ?? 0));
+  int get undeliveredCount => _undelivered.length;
+  int get unpricedUndeliveredCount =>
+      _undelivered.where((s) => s.price == null).length;
 
   // olgogdoogui achaanuudiin une (jingui bol 0 gej tootsno)
   int get unpaidTotal => _unpaid.fold(0, (sum, s) => sum + (s.price ?? 0));
   int get unpaidCount => _unpaid.length;
+  int get unpricedCount =>
+      (_items ?? const <Shipment>[]).where((s) => s.price == null).length;
+  int get paidTotal => (_items ?? const <Shipment>[])
+      .where((s) => s.isPaid)
+      .fold(0, (sum, s) => sum + (s.price ?? 0));
 
   Future<void> load() async {
     _loading = true;

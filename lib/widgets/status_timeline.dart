@@ -25,35 +25,44 @@ class StatusTimeline extends StatelessWidget {
     return Column(
       children: [
         for (var i = 0; i < steps.length; i++)
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  width: 20,
-                  child: Column(
-                    children: [
-                      _Dot(filled: reachedAt.containsKey(steps[i])),
-                      if (i < steps.length - 1)
-                        Expanded(
-                          child: Container(
-                            width: 2,
-                            color: reachedAt.containsKey(steps[i + 1])
-                                ? AppColors.dark
-                                : _off,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 18),
-                    child: Row(
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 3),
+            decoration: BoxDecoration(
+              color: steps[i] == current ? AppColors.tint : Colors.transparent,
+              borderRadius: BorderRadius.circular(17),
+            ),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    width: 20,
+                    child: Column(
                       children: [
-                        Expanded(
-                          child: Text(
+                        _Dot(
+                          filled: reachedAt.containsKey(steps[i]),
+                          current: steps[i] == current,
+                        ),
+                        if (i < steps.length - 1)
+                          Expanded(
+                            child: Container(
+                              width: 2,
+                              color: reachedAt.containsKey(steps[i + 1])
+                                  ? AppColors.dark
+                                  : _off,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 18, top: 3),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
                             steps[i].label,
                             style: TextStyle(
                               fontWeight: steps[i] == current
@@ -64,21 +73,22 @@ class StatusTimeline extends StatelessWidget {
                                   : AppColors.muted,
                             ),
                           ),
-                        ),
-                        Text(
-                          reachedAt[steps[i]] == null
-                              ? '—'
-                              : formatDateMn(reachedAt[steps[i]]!),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.muted,
-                          ),
-                        ),
-                      ],
+                          if (reachedAt[steps[i]] != null) ...[
+                            const SizedBox(height: 5),
+                            Text(
+                              formatDateMn(reachedAt[steps[i]]!),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
       ],
@@ -87,23 +97,27 @@ class StatusTimeline extends StatelessWidget {
 }
 
 class _Dot extends StatelessWidget {
-  const _Dot({required this.filled});
+  const _Dot({required this.filled, required this.current});
   final bool filled;
+  final bool current;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 12,
-      height: 12,
+      width: current ? 19 : 12,
+      height: current ? 19 : 12,
       margin: const EdgeInsets.only(top: 4),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: filled ? AppColors.dark : Colors.white,
+        color: filled ? AppColors.dark : StatusTimeline._off,
         border: Border.all(
           color: filled ? AppColors.dark : StatusTimeline._off,
           width: 1.5,
         ),
       ),
+      child: current && filled
+          ? const Icon(Icons.check, color: Colors.white, size: 12)
+          : null,
     );
   }
 }

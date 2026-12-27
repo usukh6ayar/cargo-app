@@ -4,11 +4,11 @@ import '../core/shipment_status.dart';
 import '../theme.dart';
 
 Color statusColor(ShipmentStatus s) => switch (s) {
-  ShipmentStatus.registered => const Color(0xFF9AA3AF),
-  ShipmentStatus.inWarehouse => const Color(0xFFF2A516),
-  ShipmentStatus.inTransit => const Color(0xFF2F6FE4),
-  ShipmentStatus.arrivedUb => const Color(0xFF8B4FD8),
-  ShipmentStatus.delivered => const Color(0xFF22A55B),
+  ShipmentStatus.registered => const Color(0xFF9A9CA2),
+  ShipmentStatus.inWarehouse => const Color(0xFFF1993E),
+  ShipmentStatus.inTransit => const Color(0xFF4A8DE0),
+  ShipmentStatus.arrivedUb => const Color(0xFF9C77CE),
+  ShipmentStatus.delivered => const Color(0xFF4DA56E),
 };
 
 class StatusChip extends StatelessWidget {
@@ -20,7 +20,7 @@ class StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: statusColor(status).withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -45,22 +45,41 @@ class StatusProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (var i = 0; i < ShipmentStatus.values.length; i++) ...[
-          if (i > 0) const SizedBox(width: 6),
-          Expanded(
-            child: Container(
-              height: 3,
-              decoration: BoxDecoration(
-                color: i <= status.index
-                    ? AppColors.dark
-                    : const Color(0xFFD5DEEC),
-                borderRadius: BorderRadius.circular(2),
-              ),
+        Row(
+          children: [
+            Text(
+              '${status.index + 1}/${ShipmentStatus.values.length} үе шат',
+              style: const TextStyle(fontSize: 11, color: AppColors.muted),
             ),
-          ),
-        ],
+            const Spacer(),
+            Text(
+              status.label,
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            for (var i = 0; i < ShipmentStatus.values.length; i++) ...[
+              if (i > 0) const SizedBox(width: 6),
+              Expanded(
+                child: Container(
+                  height: 3,
+                  decoration: BoxDecoration(
+                    color: i <= status.index
+                        ? AppColors.dark
+                        : const Color(0xFFD5DEEC),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
       ],
     );
   }

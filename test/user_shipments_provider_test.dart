@@ -32,7 +32,7 @@ void main() {
     expect(p.unpaidCount, 0);
   });
 
-  test('нийт төлбөрт олгосон ачаа орохгүй', () async {
+  test('төлсөн болон төлөөгүй дүнг тусад нь тооцно', () async {
     await p.add('AAAA11111', 'а');
     await p.add('BBBB22222', 'б');
     await p.add('CCCC33333', 'в');
@@ -50,10 +50,32 @@ void main() {
       where: 'id = ?',
       whereArgs: [ids[1]],
     );
+    await ShipmentRepository(db).markPaid(ids[1]);
     // ids[2] jingui -> une null
     await p.load();
 
     expect(p.unpaidTotal, 12000);
-    expect(p.unpaidCount, 2);
+    expect(p.unpaidCount, 1);
+    expect(p.unpricedCount, 1);
+    expect(p.paidTotal, 6000);
+    expect(p.undeliveredTotal, 12000);
+    expect(p.undeliveredCount, 2);
+    expect(p.unpricedUndeliveredCount, 1);
+  });
+
+  test('олгогдоогүй төлсөн ачааны үнэ нийт дүнд орно', () async {
+    await p.add('DDDD44444', 'г');
+    final id = p.items!.single.id!;
+    await db.update(
+      'shipments',
+      {'price': 9000},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    await ShipmentRepository(db).markPaid(id);
+    await p.load();
+
+    expect(p.undeliveredTotal, 9000);
+    expect(p.unpaidTotal, 0);
   });
 }

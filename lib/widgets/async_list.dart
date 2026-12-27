@@ -12,6 +12,7 @@ class AsyncList<T> extends StatelessWidget {
     required this.itemBuilder,
     this.emptyTitle = 'Ачаа алга',
     this.emptyHint = '«+» товчийг дарж эхний ачаагаа нэмээрэй.',
+    this.emptyAction,
     this.padding = const EdgeInsets.fromLTRB(20, 0, 20, 100),
   });
 
@@ -21,6 +22,7 @@ class AsyncList<T> extends StatelessWidget {
   final Widget Function(BuildContext, T) itemBuilder;
   final String emptyTitle;
   final String emptyHint;
+  final Widget? emptyAction;
   final EdgeInsets padding;
 
   @override
@@ -47,6 +49,7 @@ class AsyncList<T> extends StatelessWidget {
         icon: Icons.inventory_2_outlined,
         title: emptyTitle,
         hint: emptyHint,
+        action: emptyAction,
       );
     }
     return RefreshIndicator(
@@ -79,39 +82,44 @@ class StateView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 40),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircleAvatar(
-              radius: 32,
-              backgroundColor: Colors.white,
-              child: icon == null
-                  ? const SizedBox.square(
-                      dimension: 26,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: AppColors.dark,
-                      ),
-                    )
-                  : Icon(icon, color: AppColors.dark),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-            ),
-            if (hint != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                hint!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.muted),
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircleAvatar(
+                radius: 32,
+                backgroundColor: Colors.white,
+                child: icon == null
+                    ? const SizedBox.square(
+                        dimension: 26,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: AppColors.dark,
+                        ),
+                      )
+                    : Icon(icon, color: AppColors.dark),
               ),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (hint != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  hint!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.muted),
+                ),
+              ],
+              if (action != null) ...[const SizedBox(height: 16), action!],
             ],
-            if (action != null) ...[const SizedBox(height: 16), action!],
-          ],
+          ),
         ),
       ),
     );

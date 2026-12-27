@@ -89,6 +89,13 @@ class _ShipmentDetailScreenState extends State<ShipmentDetailScreen> {
     if (mounted) _load();
   }
 
+  Future<void> _markPaid() async {
+    await _run(
+      () => context.read<AdminShipmentsProvider>().markPaid(widget.shipmentId),
+    );
+    if (mounted) _load();
+  }
+
   // duremd zorison bol AppException -> SnackBar
   Future<void> _run(Future<void> Function() action) async {
     try {
@@ -119,36 +126,62 @@ class _ShipmentDetailScreenState extends State<ShipmentDetailScreen> {
       return const StateView(icon: Icons.search_off, title: 'Ачаа олдсонгүй');
     }
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        8,
+        20,
+        24 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         _InfoCard(s),
         if (_isAdmin) ...[
           const SizedBox(height: 12),
           GlassCard(
-            child: Text.rich(
-              TextSpan(
-                text: 'Эзэн: ',
-                style: const TextStyle(color: AppColors.muted),
-                children: [
-                  TextSpan(
-                    text: '${s.ownerName}, ${s.ownerPhone}',
-                    style: const TextStyle(
-                      color: AppColors.dark,
-                      fontWeight: FontWeight.w600,
-                    ),
+            child: Row(
+              children: [
+                const Icon(Icons.person_outline),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    '${s.ownerName}, ${s.ownerPhone}',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ],
-        const SizedBox(height: 20),
-        const Text(
-          'Төлөвийн түүх',
-          style: TextStyle(fontWeight: FontWeight.w700),
+        const SizedBox(height: 24),
+        const Padding(
+          padding: EdgeInsets.only(left: 4, bottom: 12),
+          child: Text(
+            'Төлөвийн түүх',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+          ),
         ),
-        const SizedBox(height: 12),
-        StatusTimeline(history: _history, current: s.status),
+        GlassCard(
+          padding: const EdgeInsets.fromLTRB(20, 23, 20, 5),
+          child: StatusTimeline(history: _history, current: s.status),
+        ),
+        const SizedBox(height: 14),
+        GlassCard(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
+          child: Column(
+            children: [
+              _FactRow(
+                Icons.payments_outlined,
+                'Төлбөр',
+                s.price == null ? '—' : formatMnt(s.price!),
+              ),
+              const Divider(height: 1, color: Color(0xFFE9E6E7)),
+              _FactRow(
+                Icons.scale_outlined,
+                'Жин',
+                s.weightKg == null ? '—' : formatKg(s.weightKg!),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -189,30 +222,53 @@ class _ShipmentDetailScreenState extends State<ShipmentDetailScreen> {
 
   Widget? _adminActions(Shipment s) {
     final next = s.status.next;
-    if (next == null) return null; // Олгосон -> tsaash shat baihgui
+    if (next == null && (s.isPaid || s.price == null)) return null;
     final blocked = advanceError(s.status, s.weightKg);
+    final canMarkPaid = s.price != null && !s.isPaid;
+    final canEnterWeight = next != null && canWeigh(s.status);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (canWeigh(s.status)) ...[
-          OutlinedButton(
-            key: const Key('weigh_button'),
-            onPressed: _weigh,
-            child: const Text('Жин оруулах'),
+        if (canMarkPaid || canEnterWeight) ...[
+          Row(
+            children: [
+              if (canMarkPaid)
+                Expanded(
+                  child: Tooltip(
+                    message: 'Төлбөр төлөгдсөн гэж тэмдэглэх',
+                    child: OutlinedButton.icon(
+                      onPressed: _markPaid,
+                      icon: const Icon(Icons.check_circle_outline, size: 19),
+                      label: Text(next == null ? 'Төлбөр төлөгдсөн' : 'Төлсөн'),
+                    ),
+                  ),
+                ),
+              if (canMarkPaid && canEnterWeight) const SizedBox(width: 10),
+              if (canEnterWeight)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const Key('weigh_button'),
+                    onPressed: _weigh,
+                    icon: const Icon(Icons.scale_outlined, size: 19),
+                    label: const Text('Жин оруулах'),
+                  ),
+                ),
+            ],
           ),
-          const SizedBox(height: 10),
+          if (next != null) const SizedBox(height: 10),
         ],
-        // hored bol ulaan, darah bolomjgui, shaltgaan n tovch deeree
-        FilledButton(
-          key: const Key('advance_button'),
-          style: FilledButton.styleFrom(
-            disabledBackgroundColor: AppColors.danger,
-            disabledForegroundColor: Colors.white,
+        if (next != null) ...[
+          FilledButton(
+            key: const Key('advance_button'),
+            style: FilledButton.styleFrom(
+              disabledBackgroundColor: AppColors.danger,
+              disabledForegroundColor: Colors.white,
+            ),
+            onPressed: blocked == null ? _advance : null,
+            child: Text(blocked ?? 'Дараагийн төлөв: ${next.label}'),
           ),
-          onPressed: blocked == null ? _advance : null,
-          child: Text(blocked ?? 'Дараагийн төлөв: ${next.label}'),
-        ),
+        ],
       ],
     );
   }
@@ -225,35 +281,49 @@ class _InfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GlassCard(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(22, 22, 20, 23),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            s.trackCode,
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.5,
-            ),
-          ),
-          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
                 child: Text(
-                  s.description,
-                  style: const TextStyle(color: AppColors.muted),
+                  s.trackCode,
+                  style: AppText.track.copyWith(fontSize: 25),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-              StatusChip(s.status),
+              Container(
+                width: 65,
+                height: 65,
+                decoration: BoxDecoration(
+                  color: AppColors.tint,
+                  borderRadius: BorderRadius.circular(19),
+                ),
+                child: const Icon(Icons.inventory_2_outlined, size: 34),
+              ),
             ],
           ),
-          const Divider(height: 28),
+          const SizedBox(height: 6),
+          Text(
+            s.description,
+            style: const TextStyle(color: AppColors.muted, fontSize: 15),
+          ),
+          const SizedBox(height: 13),
           Row(
             children: [
-              _Stat('Жин', s.weightKg == null ? '—' : formatKg(s.weightKg!)),
-              _Stat('Үнэ', s.price == null ? '—' : formatMnt(s.price!)),
+              StatusChip(s.status),
+              const Spacer(),
+              if (s.price != null)
+                Text(
+                  s.isPaid ? 'Төлөгдсөн' : 'Төлөгдөөгүй',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: s.isPaid ? const Color(0xFF348757) : AppColors.muted,
+                  ),
+                ),
             ],
           ),
         ],
@@ -262,25 +332,26 @@ class _InfoCard extends StatelessWidget {
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat(this.label, this.value);
+class _FactRow extends StatelessWidget {
+  const _FactRow(this.icon, this.label, this.value);
+  final IconData icon;
   final String label;
   final String value;
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return SizedBox(
+      height: 62,
+      child: Row(
         children: [
-          Text(
-            label,
-            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+          Icon(icon, size: 22),
+          const SizedBox(width: 15),
+          Expanded(
+            child: Text(label, style: const TextStyle(color: AppColors.muted)),
           ),
-          const SizedBox(height: 4),
           Text(
             value,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
         ],
       ),

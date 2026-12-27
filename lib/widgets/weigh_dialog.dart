@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/pricing.dart';
 import '../core/validators.dart';
@@ -7,9 +8,9 @@ import 'auth_scaffold.dart';
 
 // Хадгалах darval jinge butsaana, Болих bol null
 Future<double?> showWeighDialog(BuildContext context, {double? initial}) {
-  return showDialog<double>(
-    context: context,
-    builder: (_) => _WeighDialog(initial: initial),
+  return showGlassDialog<double>(
+    context,
+    (_) => _WeighDialog(initial: initial),
   );
 }
 
@@ -68,6 +69,10 @@ class _WeighDialogState extends State<_WeighDialog> {
                 key: const Key('weight_field'),
                 controller: _weight,
                 autofocus: true,
+                // zovhon tsifr, tseg, taslal ("2,4" ch bolno)
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                ],
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
