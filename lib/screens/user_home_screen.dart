@@ -95,7 +95,7 @@ class UserHomeScreen extends StatelessWidget {
                 child: AsyncList<Shipment>(
                   items: shipments.items,
                   error: shipments.error,
-                  onRetry: shipments.load,
+                  onRetry: shipments.refresh,
                   emptyHint: 'Баруун доод булангийн + товчийг дарж эхний ачаагаа бүртгээрэй.',
                   padding: EdgeInsets.fromLTRB(
                     20,

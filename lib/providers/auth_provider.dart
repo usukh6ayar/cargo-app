@@ -38,8 +38,16 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> login(String phone, String password) =>
-      _run(() => _repo.login(phone: phone, password: password), password);
+  Future<bool> login(String phone, String password) => _run(() async {
+    // oor tohooromj deer burtguulsen hereglegch -> Firebase-ees avna
+    if (await _repo.needsCloudLogin(phone)) {
+      final name = await _mirror.fetchUserName(phone.trim(), password);
+      if (name != null) {
+        await _repo.saveCloudUser(name: name, phone: phone, password: password);
+      }
+    }
+    return _repo.login(phone: phone, password: password);
+  }, password);
 
   Future<bool> register(String name, String phone, String password) => _run(
     () => _repo.register(name: name, phone: phone, password: password),

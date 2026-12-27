@@ -9,7 +9,7 @@ const seedAdminPassword = 'admin123';
 
 class AppDatabase {
   static const _fileName = 'cargo.db';
-  static const _version = 2;
+  static const _version = 3;
 
   // test-d inMemoryDatabasePath, databaseFactoryFfi damjuulna
   static Future<Database> open({String? path, DatabaseFactory? factory}) async {
@@ -25,6 +25,11 @@ class AppDatabase {
           if (oldVersion < 2) {
             await db.execute(
               'ALTER TABLE shipments ADD COLUMN is_paid INTEGER NOT NULL DEFAULT 0',
+            );
+          }
+          if (oldVersion < 3) {
+            await db.execute(
+              'ALTER TABLE shipments ADD COLUMN synced INTEGER NOT NULL DEFAULT 0',
             );
           }
         },
@@ -59,6 +64,7 @@ class AppDatabase {
         weight_kg REAL CHECK(weight_kg IS NULL OR (weight_kg > 0 AND weight_kg <= 1000)),
         price INTEGER,
         is_paid INTEGER NOT NULL DEFAULT 0,
+        synced INTEGER NOT NULL DEFAULT 0,
         status INTEGER NOT NULL DEFAULT 0 CHECK(status BETWEEN 0 AND 4),
         created_at TEXT NOT NULL
       )

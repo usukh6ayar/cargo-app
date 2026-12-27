@@ -62,8 +62,8 @@ void main() {
     await tester.pumpWidget(
       CargoApp(auth: auth, authRepo: authRepo, shipmentRepo: shipments),
     );
-    await waitFor(tester, find.text('Сараа, 88001234'));
-    expect(find.text('Сараа, 88001234'), findsOneWidget);
+    await waitFor(tester, find.text('Сараа · 88001234'));
+    expect(find.text('Сараа · 88001234'), findsOneWidget);
 
     await tester.tap(find.text('JD0045127789'));
     await waitFor(tester, find.text('Жингүй ачааг тээвэрлэх боломжгүй'));

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:cargo/core/password.dart';
 import 'package:cargo/data/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -74,5 +76,27 @@ void main() {
       verifyPassword('654321', 'salt', hashPassword('123456', 'salt')),
       isFalse,
     );
+  });
+
+  test('v2 сангаас шинэчлэхэд ачаа хэвээр, synced = 0', () async {
+    final dir = await Directory.systemTemp.createTemp('cargo_db');
+    final path = '${dir.path}/cargo.db';
+    final old = await AppDatabase.open(path: path, factory: databaseFactoryFfi);
+    await old.insert('shipments', {
+      'owner_id': 1,
+      'track_code': 'ZT7312048865',
+      'description': 'Чийдэн',
+      'created_at': DateTime.now().toIso8601String(),
+    });
+    await old.execute('ALTER TABLE shipments DROP COLUMN synced');
+    await old.setVersion(2);
+    await old.close();
+
+    final now = await AppDatabase.open(path: path, factory: databaseFactoryFfi);
+    final row = (await now.query('shipments')).single;
+    expect(row['track_code'], 'ZT7312048865');
+    expect(row['synced'], 0);
+    await now.close();
+    await dir.delete(recursive: true);
   });
 }

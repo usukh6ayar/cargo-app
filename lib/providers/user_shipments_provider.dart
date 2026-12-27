@@ -39,6 +39,12 @@ class UserShipmentsProvider extends ChangeNotifier {
       .where((s) => s.isPaid)
       .fold(0, (sum, s) => sum + (s.price ?? 0));
 
+  // ehleed SQLite-iig haruulna, daraa n oor tohooromjiin oorchloltiig tatna
+  Future<void> refresh() async {
+    await load();
+    if (await _repo.sync(ownerId: ownerId) && !_disposed) await load();
+  }
+
   Future<void> load() async {
     _loading = true;
     _error = null;

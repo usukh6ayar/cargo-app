@@ -73,6 +73,45 @@ class AuthRepository {
     return AppUser.fromMap(row);
   }
 
+  // utas ene tohooromj deer bhgui, esvel zovhon sync-ees orj irsen (nuuts uggui)
+  Future<bool> needsCloudLogin(String phone) async {
+    final rows = await _db.query(
+      'users',
+      columns: ['password_hash'],
+      where: 'phone = ?',
+      whereArgs: [phone.trim()],
+      limit: 1,
+    );
+    return rows.isEmpty || rows.first['password_hash'] == '';
+  }
+
+  // Firebase nuuts ugiig ni shalgasan hereglegchiig ene tohooromjid burtgene
+  Future<void> saveCloudUser({
+    required String name,
+    required String phone,
+    required String password,
+  }) async {
+    final cleanPhone = phone.trim();
+    final salt = generateSalt();
+    final values = {
+      'name': name,
+      'password_hash': hashPassword(password, salt),
+      'salt': salt,
+    };
+    final n = await _db.update(
+      'users',
+      values,
+      where: "phone = ? AND password_hash = ''",
+      whereArgs: [cleanPhone],
+    );
+    if (n > 0) return;
+    await _db.insert('users', {
+      ...values,
+      'phone': cleanPhone,
+      'role': UserRole.user.name,
+    });
+  }
+
   Future<AppUser?> findById(int id) async {
     final rows = await _db.query(
       'users',

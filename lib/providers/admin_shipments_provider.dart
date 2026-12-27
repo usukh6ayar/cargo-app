@@ -24,6 +24,12 @@ class AdminShipmentsProvider extends ChangeNotifier {
   int countOf(ShipmentStatus s) => _counts[s] ?? 0;
   int get totalCount => _counts.values.fold(0, (a, b) => a + b);
 
+  // ehleed SQLite-iig haruulna, daraa n oor tohooromjiin oorchloltiig tatna
+  Future<void> refresh() async {
+    await load();
+    if (await _repo.sync() && !_disposed) await load();
+  }
+
   Future<void> load() async {
     // hurdan bichihed omnoh hailtiin hariu suuld irj magadgui -> zovhon suuliinhiig avna
     final id = ++_requestId;

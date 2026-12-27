@@ -34,7 +34,7 @@ GoRouter buildRouter(AuthProvider auth) {
         builder: (context, state, child) => ChangeNotifierProvider(
           create: (c) =>
               UserShipmentsProvider(c.read<ShipmentRepository>(), auth.user!.id)
-                ..load(),
+                ..refresh(),
           child: child,
         ),
         routes: [
@@ -65,7 +65,7 @@ GoRouter buildRouter(AuthProvider auth) {
       ShellRoute(
         builder: (context, state, child) => ChangeNotifierProvider(
           create: (c) =>
-              AdminShipmentsProvider(c.read<ShipmentRepository>())..load(),
+              AdminShipmentsProvider(c.read<ShipmentRepository>())..refresh(),
           child: child,
         ),
         routes: [

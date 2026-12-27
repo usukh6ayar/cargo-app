@@ -10,6 +10,7 @@ class Shipment {
   final bool isPaid;
   final ShipmentStatus status;
   final DateTime createdAt;
+  final bool synced; // Firestore-d ochson eseh
 
   // admin jagsaaltad JOIN-oor irne
   final String? ownerName;
@@ -25,9 +26,23 @@ class Shipment {
     this.isPaid = false,
     this.status = ShipmentStatus.registered,
     required this.createdAt,
+    this.synced = false,
     this.ownerName,
     this.ownerPhone,
   });
+
+  // Firestore durem neg udaad neg shat zovshoordog tul ilgeehed ashiglana
+  Shipment atStep(ShipmentStatus step, {bool weighed = true}) => Shipment(
+    id: id,
+    ownerId: ownerId,
+    trackCode: trackCode,
+    description: description,
+    weightKg: weighed ? weightKg : null,
+    price: weighed ? price : null,
+    isPaid: weighed && isPaid,
+    status: step,
+    createdAt: createdAt,
+  );
 
   Map<String, Object?> toMap() => {
     if (id != null) 'id': id,
@@ -51,6 +66,7 @@ class Shipment {
     isPaid: (map['is_paid'] as int? ?? 0) == 1,
     status: ShipmentStatus.fromIndex(map['status'] as int),
     createdAt: DateTime.parse(map['created_at'] as String),
+    synced: map['synced'] == 1,
     ownerName: map['owner_name'] as String?,
     ownerPhone: map['owner_phone'] as String?,
   );

@@ -173,7 +173,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                 child: AsyncList<Shipment>(
                   items: p.items,
                   error: p.error,
-                  onRetry: p.load,
+                  onRetry: p.refresh,
                   emptyTitle: 'Ачаа олдсонгүй',
                   emptyHint: p.query.isEmpty && p.filter == null
                       ? 'Одоогоор ачаа бүртгэгдээгүй байна.'

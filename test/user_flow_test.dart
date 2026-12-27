@@ -62,11 +62,12 @@ void main() {
       'zt7312048865',
     );
     await tester.enterText(find.byKey(const Key('desc_field')), 'Гутал, 2 хос');
+    await tester.pump(); // Хадгалах tovch idevhjine
     await tester.tap(find.byKey(const Key('save_shipment')));
-    await waitFor(tester, find.text('ZT7312048865'));
+    await waitFor(tester, find.text('Олгогдоогүй 1 ачаа · Үнэ тооцоогүй 1'));
 
     expect(find.text('ZT7312048865'), findsOneWidget);
-    expect(find.text('Үнэ тооцоогүй 1 ачаа'), findsOneWidget);
+    expect(find.text('Олгогдоогүй 1 ачаа · Үнэ тооцоогүй 1'), findsOneWidget);
 
     // delgerengui -> ustgah
     await tester.tap(find.text('ZT7312048865'));

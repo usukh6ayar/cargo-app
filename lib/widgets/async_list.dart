@@ -12,7 +12,6 @@ class AsyncList<T> extends StatelessWidget {
     required this.itemBuilder,
     this.emptyTitle = 'Ачаа алга',
     this.emptyHint = '«+» товчийг дарж эхний ачаагаа нэмээрэй.',
-    this.emptyAction,
     this.padding = const EdgeInsets.fromLTRB(20, 0, 20, 100),
   });
 
@@ -22,7 +21,6 @@ class AsyncList<T> extends StatelessWidget {
   final Widget Function(BuildContext, T) itemBuilder;
   final String emptyTitle;
   final String emptyHint;
-  final Widget? emptyAction;
   final EdgeInsets padding;
 
   @override
@@ -49,7 +47,12 @@ class AsyncList<T> extends StatelessWidget {
         icon: Icons.inventory_2_outlined,
         title: emptyTitle,
         hint: emptyHint,
-        action: emptyAction,
+        // hooson jagsaaltiig dooshoo tatah bolomjgui tul tovchoor shinechilne
+        action: OutlinedButton(
+          style: OutlinedButton.styleFrom(minimumSize: const Size(160, 44)),
+          onPressed: onRetry,
+          child: const Text('Шинэчлэх'),
+        ),
       );
     }
     return RefreshIndicator(

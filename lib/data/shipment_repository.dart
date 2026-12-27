@@ -10,12 +10,17 @@ import '../core/validators.dart';
 import '../models/shipment.dart';
 import '../models/status_event.dart';
 import 'cloud_mirror.dart';
+import 'shipment_sync.dart';
 
 class ShipmentRepository {
   // gadnaas `mirror:` gej damjuulna, test-d ogohgui bol NoopMirror
   ShipmentRepository(this._db, {this._mirror = const NoopMirror()});
   final Database _db;
   final CloudMirror _mirror;
+  late final _sync = ShipmentSync(_db, _mirror);
+
+  // ownerId null = admin (buh achaa). true = SQLite-d shine zuil orson
+  Future<bool> sync({int? ownerId}) => _sync.run(ownerId: ownerId);
 
   static const duplicateTrack = 'Трак код бүртгэлтэй';
   static const notEditable = 'Зөвхөн «Бүртгүүлсэн» ачааг өөрчилнө';
@@ -56,7 +61,7 @@ class ShipmentRepository {
         createdAt: shipment.createdAt,
       );
       // await hiihgui: internet bhgui bol UI huleelgehgui
-      unawaited(_mirror.upsertShipment(saved, isNew: true));
+      unawaited(_mirrorById(id, isNew: true));
       return saved;
     } on DatabaseException catch (e) {
       if (e.isUniqueConstraintError()) {
@@ -112,7 +117,7 @@ class ShipmentRepository {
     try {
       final n = await _db.update(
         'shipments',
-        {'track_code': code, 'description': description.trim()},
+        {'track_code': code, 'description': description.trim(), 'synced': 0},
         where: 'id = ? AND owner_id = ? AND status = ?',
         whereArgs: [id, ownerId, ShipmentStatus.registered.index],
       );
@@ -146,7 +151,7 @@ class ShipmentRepository {
   Future<void> markPaid(int id) async {
     final n = await _db.update(
       'shipments',
-      {'is_paid': 1},
+      {'is_paid': 1, 'synced': 0},
       where: 'id = ? AND price IS NOT NULL AND is_paid = 0',
       whereArgs: [id],
     );
@@ -201,7 +206,7 @@ class ShipmentRepository {
     }
     final n = await _db.update(
       'shipments',
-      {'weight_kg': weightKg, 'price': calcPrice(weightKg)},
+      {'weight_kg': weightKg, 'price': calcPrice(weightKg), 'synced': 0},
       where: 'id = ? AND status = ?',
       whereArgs: [id, ShipmentStatus.inWarehouse.index],
     );
@@ -228,7 +233,7 @@ class ShipmentRepository {
 
       await txn.update(
         'shipments',
-        {'status': next.index},
+        {'status': next.index, 'synced': 0},
         where: 'id = ?',
         whereArgs: [id],
       );
@@ -259,7 +264,10 @@ class ShipmentRepository {
   Future<void> _mirrorById(int id, {bool isNew = false}) async {
     try {
       final s = await findById(id);
-      if (s != null) await _mirror.upsertShipment(s, isNew: isNew);
+      if (s == null) return;
+      final dates = [for (final e in await history(id)) e.changedAt];
+      final ok = await _mirror.upsertShipment(s, history: dates, isNew: isNew);
+      if (ok) await _sync.markSynced(s);
     } catch (_) {
       // mirror-iin aldaa SQLite-iin ajillagaand nolooloh yosgui
     }
