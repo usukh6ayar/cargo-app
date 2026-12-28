@@ -67,7 +67,14 @@ SQLite нь төхөөрөмж дэх үндсэн өгөгдөл, Firestore н�
 
 ## Ашигласан хэрэгсэл
 
-Flutter, Dart, Provider, go_router, sqflite, Firebase Auth, Cloud Firestore ашигласан. `crypto` нь нууц үгийн hash, `shared_preferences` нь нэвтэрсэн хэрэглэгчийн ID, `intl` нь огнооны форматад хэрэглэгдэнэ. Эхний wireframe-ийг гараар зурсан (`docs/sketches/`); өмнөх UI санааны зураг AI хэрэгслээр гарсан (`docs/design/`). Одоогийн загварыг хэрэглэгчийн өгсөн Cargo зурагт тулгуурлан өөрчилсөн. Код, UI, баримт бичгийг боловсруулах, алдаа шалгахад ChatGPT/Codex AI туслагч ашигласан.
+Flutter, Dart, Provider, go_router, sqflite, Firebase Auth, Cloud Firestore ашигласан. `crypto` нь нууц үгийн hash, `shared_preferences` нь нэвтэрсэн хэрэглэгчийн ID, `intl` нь огнооны форматад хэрэглэгдэнэ.
+
+### AI ашигласан хэсэг
+
+- **daalgavar.md** — хийх ажлын төлөвлөгөө, шаардлагыг AI-аар generate хийсэн.
+- **README.md** — README-г AI-аар илүү гоё, цэгцтэй загвартай болгосон.
+- **UI** — өөрөө гараар зурсан wireframe-аа (`docs/sketches/`) AI-аар generate хийж бодит загвар болгосон (`docs/design/`), түүнийгээ дахин generate хийж сайжруулсан. Кодыг нь өөрөө бичсэн.
+- **Comment** — бусдад ойлгомжтой, хэрэгтэй байх үүднээс кодын зарим хэсэгт comment-ыг AI-аар бичүүлсэн.
 
 ## Хийж амжаагүй зүйл
 
